@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0-dev
+## 0.1.0
 
-Initial development release. Core domain model and evaluation engine:
+Initial release. Core domain model and evaluation engine:
 
 - `AppVersion` — a comparable, SemVer-backed version type (wraps `pub_semver`).
 - `Release` — a version paired with an `UpdatePolicy`.

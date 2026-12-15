@@ -3,7 +3,7 @@ description: >-
   A framework-agnostic version policy engine for determining whether an
   application update is unnecessary, optional, or required based on the
   upgrade path between a current version and a set of releases.
-version: 0.1.0-dev
+version: 0.1.0
 repository: https://github.com/manuelzzz/version_policy
 issue_tracker: https://github.com/manuelzzz/version_policy/issues
 topics:
