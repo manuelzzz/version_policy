@@ -107,6 +107,50 @@ for the full runnable example.
   ordering (e.g. `1.1.0-beta.1 < 1.1.0`), via
   [`package:pub_semver`](https://pub.dev/packages/pub_semver).
 
+## Client-side (`version_policy`) vs. Server-side (`VersionGate`)
+
+`version_policy` is designed for **client-side** (or in-process Dart)
+evaluation, while [**VersionGate**](https://github.com/manuelzzz/versiongate)
+([documentation](https://manuelzzz.github.io/versiongate/)) is its
+**server-side** counterpart:
+
+| Approach | When to use it |
+| --- | --- |
+| **`version_policy` alone (client-side)** | You already distribute your release list via Firebase Remote Config, a static JSON file, or an existing backend, and want the Dart/Flutter client to evaluate the upgrade path locally with `VersionPolicyEngine`. |
+| **Integrated with [VersionGate](https://github.com/manuelzzz/versiongate) (server-side)** | You want a self-hosted service managing release metadata, CI/CD publishing, and central policy enforcement. Clients call `GET /update-check` and receive the verdict (`continue`, `optional`, or `required`) directly from the server without downloading the full release history. |
+
+## Examples
+
+| Example | Mode | Where |
+| --- | --- | --- |
+| **Pure Dart CLI** | Client-side (`version_policy` alone) | [`example/version_policy_example.dart`](example/version_policy_example.dart) |
+| **Standalone Flutter app** | Client-side (`version_policy` alone, without VersionGate) | [`example/flutter_app/`](example/flutter_app/README.md) |
+| **VersionGate integration** | Server-side (`VersionGate` backend + mobile client) | [manuelzzz/versiongate](https://github.com/manuelzzz/versiongate) |
+
+### Standalone Flutter (without VersionGate)
+
+`version_policy` stays pure Dart with no Flutter dependency. In a standalone
+Flutter app, `VersionPolicyEngine` runs on the client and you map
+`result.requirement` to your UI:
+
+```dart
+switch (result.requirement) {
+  case UpdateRequirement.none:
+    break; // Continue normally
+  case UpdateRequirement.optional:
+    // Show a dismissible update banner or dialog
+    showOptionalUpdateDialog(latestVersion: result.latestVersion);
+  case UpdateRequirement.required:
+    // Block navigation with a non-dismissible update prompt
+    showRequiredUpdateDialog(triggeringVersion: result.triggeringVersion!);
+}
+```
+
+See [`example/flutter_app/lib/main.dart`](example/flutter_app/lib/main.dart)
+for a complete runnable Flutter example using `version_policy` without
+VersionGate. A dedicated Flutter presentation package
+(`version_policy_flutter`) is planned separately to consume `UpdateResult`.
+
 ## What this package is not
 
 `version_policy` only makes the decision — it doesn't fetch release data and
@@ -114,9 +158,7 @@ it doesn't render anything. There's no HTTP client, no app-store integration,
 and no UI. It's meant to sit underneath whatever fetches your release list
 (a REST endpoint, a remote config service, a static JSON file) and whatever
 presents the result to the user (a CLI message, a Flutter dialog, a log
-line). A Flutter-specific presentation layer (`version_policy_flutter`) is
-planned as a separate package that consumes `UpdateResult`, so this core
-package can stay dependency-free.
+line).
 
 ## License
 
