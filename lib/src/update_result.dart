@@ -5,6 +5,7 @@ import 'update_requirement.dart';
 /// releases: a fact about what update requirement applies, with no opinion
 /// about how that fact should be presented to a user.
 class UpdateResult {
+  /// Creates an [UpdateResult] describing the evaluated update requirement.
   const UpdateResult({
     required this.currentVersion,
     required this.latestVersion,

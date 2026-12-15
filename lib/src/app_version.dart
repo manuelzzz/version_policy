@@ -34,12 +34,16 @@ class AppVersion implements Comparable<AppVersion> {
   @override
   int compareTo(AppVersion other) => _version.compareTo(other._version);
 
+  /// Whether this version is strictly older than [other].
   bool operator <(AppVersion other) => _version < other._version;
 
+  /// Whether this version is older than or equal to [other].
   bool operator <=(AppVersion other) => _version <= other._version;
 
+  /// Whether this version is strictly newer than [other].
   bool operator >(AppVersion other) => _version > other._version;
 
+  /// Whether this version is newer than or equal to [other].
   bool operator >=(AppVersion other) => _version >= other._version;
 
   @override

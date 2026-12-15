@@ -9,6 +9,7 @@ import 'update_policy.dart';
 /// collection of releases (see `VersionPolicyEngine`), not of a single
 /// release in isolation.
 class Release {
+  /// Creates a release for [version] with the given update [policy].
   const Release({required this.version, required this.policy});
 
   /// The version this release identifies.
