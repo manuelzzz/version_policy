@@ -1,5 +1,10 @@
 # version_policy
 
+[![pub package](https://img.shields.io/pub/v/version_policy.svg)](https://pub.dev/packages/version_policy)
+[![pub points](https://img.shields.io/pub/points/version_policy)](https://pub.dev/packages/version_policy/score)
+[![CI](https://github.com/manuelzzz/version_policy/actions/workflows/ci.yaml/badge.svg)](https://github.com/manuelzzz/version_policy/actions/workflows/ci.yaml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 A framework-agnostic version policy engine for Dart. Given an application's
 current version and a set of releases, `version_policy` determines whether an
 update is unnecessary, optional, or required — by walking the **upgrade
@@ -149,7 +154,9 @@ switch (result.requirement) {
 See [`example/flutter_app/lib/main.dart`](example/flutter_app/lib/main.dart)
 for a complete runnable Flutter example using `version_policy` without
 VersionGate. A dedicated Flutter presentation package
-(`version_policy_flutter`) is planned separately to consume `UpdateResult`.
+(`version_policy_flutter`) is planned separately to consume `UpdateResult` —
+see [issue #2](https://github.com/manuelzzz/version_policy/issues/2) for the
+design specification and roadmap.
 
 ## What this package is not
 
@@ -159,6 +166,11 @@ and no UI. It's meant to sit underneath whatever fetches your release list
 (a REST endpoint, a remote config service, a static JSON file) and whatever
 presents the result to the user (a CLI message, a Flutter dialog, a log
 line).
+
+## Contributing
+
+Contributions are welcome! Please read [`CONTRIBUTING.md`](CONTRIBUTING.md)
+before opening a pull request.
 
 ## License
 
