@@ -12,23 +12,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: dart-lang/setup-dart@v1
+      - uses: subosito/flutter-action@v2
         with:
-          sdk: stable
+          channel: stable
 
       - name: Install dependencies
-        run: dart pub get
+        run: flutter pub get
 
       - name: Check formatting
         run: dart format --output=none --set-exit-if-changed .
 
-      - name: Analyze
+      - name: Analyze version_policy
         working-directory: packages/version_policy
         run: dart analyze --fatal-infos
 
-      - name: Run tests
+      - name: Test version_policy
         working-directory: packages/version_policy
         run: dart test
+
+      - name: Analyze version_policy_flutter
+        working-directory: packages/version_policy_flutter
+        run: flutter analyze --fatal-infos
+
+      - name: Test version_policy_flutter
+        working-directory: packages/version_policy_flutter
+        run: flutter test
 
   flutter_example:
     runs-on: ubuntu-latest

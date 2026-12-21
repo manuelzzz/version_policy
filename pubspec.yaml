@@ -6,3 +6,4 @@ environment:
 
 workspace:
   - packages/version_policy
+  - packages/version_policy_flutter
