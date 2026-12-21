@@ -1,5 +1,7 @@
 # version_policy_flutter
 
+[![pub package](https://img.shields.io/pub/v/version_policy_flutter.svg)](https://pub.dev/packages/version_policy_flutter)
+[![pub points](https://img.shields.io/pub/points/version_policy_flutter)](https://pub.dev/packages/version_policy_flutter/score)
 [![CI](https://github.com/manuelzzz/version_policy/actions/workflows/ci.yaml/badge.svg)](https://github.com/manuelzzz/version_policy/actions/workflows/ci.yaml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 

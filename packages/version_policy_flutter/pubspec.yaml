@@ -2,7 +2,7 @@ name: version_policy_flutter
 description: >-
   Flutter presentation layer for version_policy with ready-to-use optional
   and required update dialogs and customizable builders.
-version: 0.1.0-dev
+version: 0.1.0
 repository: https://github.com/manuelzzz/version_policy/tree/main/packages/version_policy_flutter
 issue_tracker: https://github.com/manuelzzz/version_policy/issues
 topics:

@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0-dev
+## 0.1.0
 
-Initial development release. Core Flutter presentation layer over
+Initial release. Core Flutter presentation layer over
 `version_policy`:
 
 - `VersionPolicyGate` — evaluates an async `UpdateResult` (or accepts a
