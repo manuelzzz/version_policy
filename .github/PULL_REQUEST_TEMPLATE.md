@@ -16,7 +16,7 @@
 ## Verification checklist
 
 - [ ] `dart format --output=none --set-exit-if-changed .` passes
-- [ ] `dart analyze --fatal-infos` passes
-- [ ] `dart test` passes
-- [ ] `cd example/flutter_app && flutter analyze --fatal-infos` passes (if Flutter example was modified)
+- [ ] `dart analyze --fatal-infos` passes in `packages/version_policy`
+- [ ] `dart test` passes in `packages/version_policy`
+- [ ] `cd packages/version_policy/example/flutter_app && flutter analyze --fatal-infos` passes (if Flutter example was modified)
 - [ ] Public dartdoc comments, `README.md`, and `CHANGELOG.md` updated (if applicable)
