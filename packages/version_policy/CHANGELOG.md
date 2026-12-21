@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Shortened `pubspec.yaml` description to meet the pub.dev 60–180 character guideline.
+- Updated `repository` URL for the `packages/version_policy` monorepo layout.
+- Added pub.dev/CI badges and updated documentation links.
+
 ## 0.1.0
 
 Initial release. Core domain model and evaluation engine:

@@ -2,7 +2,7 @@ name: version_policy
 description: >-
   Framework-agnostic version policy engine for Dart that evaluates upgrade
   paths to determine whether an update is none, optional, or required.
-version: 0.1.0
+version: 0.1.1
 repository: https://github.com/manuelzzz/version_policy/tree/main/packages/version_policy
 issue_tracker: https://github.com/manuelzzz/version_policy/issues
 topics:
