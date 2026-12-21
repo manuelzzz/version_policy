@@ -1,3 +1,5 @@
+// Keep `package:flutter/material.dart` for compatibility across Flutter 3.47+.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:version_policy/version_policy.dart';
 
