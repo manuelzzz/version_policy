@@ -23,16 +23,18 @@ jobs:
         run: dart format --output=none --set-exit-if-changed .
 
       - name: Analyze
+        working-directory: packages/version_policy
         run: dart analyze --fatal-infos
 
       - name: Run tests
+        working-directory: packages/version_policy
         run: dart test
 
   flutter_example:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: example/flutter_app
+        working-directory: packages/version_policy/example/flutter_app
     steps:
       - uses: actions/checkout@v4
 
