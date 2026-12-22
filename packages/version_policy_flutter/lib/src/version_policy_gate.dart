@@ -57,6 +57,7 @@ class VersionPolicyGate extends StatefulWidget {
     this.optionalBuilder,
     this.requiredBuilder,
     this.strings = const VersionPolicyStrings(),
+    this.dialogStyle = UpdateDialogStyle.adaptive,
     this.loadingBuilder,
     this.onError,
     this.promptStore,
@@ -73,6 +74,7 @@ class VersionPolicyGate extends StatefulWidget {
     this.optionalBuilder,
     this.requiredBuilder,
     this.strings = const VersionPolicyStrings(),
+    this.dialogStyle = UpdateDialogStyle.adaptive,
     this.promptStore,
   }) : evaluate = null,
        loadingBuilder = null,
@@ -104,6 +106,10 @@ class VersionPolicyGate extends StatefulWidget {
 
   /// Copy configuration for the default [UpdateDialog].
   final VersionPolicyStrings strings;
+
+  /// Visual style used by the default [UpdateDialog] (defaults to
+  /// [UpdateDialogStyle.adaptive]).
+  final UpdateDialogStyle dialogStyle;
 
   /// Optional widget rendered while an asynchronous [UpdateEvaluator] is
   /// running. When `null`, [child] is rendered immediately.
@@ -286,6 +292,7 @@ class _VersionPolicyGateState extends State<VersionPolicyGate>
                 UpdateDialog(
                   result: result,
                   strings: widget.strings,
+                  style: widget.dialogStyle,
                   onUpdate: () => widget.onUpdate(result),
                 );
           } else {
@@ -294,6 +301,7 @@ class _VersionPolicyGateState extends State<VersionPolicyGate>
                 UpdateDialog(
                   result: result,
                   strings: widget.strings,
+                  style: widget.dialogStyle,
                   onUpdate: () => widget.onUpdate(result),
                   onDismiss: dismiss,
                 );

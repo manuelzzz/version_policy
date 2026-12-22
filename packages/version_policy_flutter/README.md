@@ -135,6 +135,69 @@ class PrefsUpdatePromptStore implements UpdatePromptStore {
 }
 ```
 
+### Adaptive dialogs (Material & Cupertino)
+
+By default (`dialogStyle: UpdateDialogStyle.adaptive`), `UpdateDialog` and
+`VersionPolicyGate` render a `CupertinoAlertDialog` on iOS and macOS and a
+Material `AlertDialog` on all other platforms. You can force either style with
+`UpdateDialogStyle.cupertino` or `UpdateDialogStyle.material`:
+
+```dart
+VersionPolicyGate.result(
+  result: updateResult,
+  dialogStyle: UpdateDialogStyle.cupertino,
+  onUpdate: (result) => launchStore(),
+  child: const HomePage(),
+)
+```
+
+### Integrating with VersionGate (server-side)
+
+When using [VersionGate](https://github.com/manuelzzz/versiongate) to evaluate
+update policies server-side, fetch `GET /update-check` inside `evaluate` and
+map the JSON response into an `UpdateResult`:
+
+```dart
+VersionPolicyGate(
+  recheckOnResume: true,
+  minRecheckInterval: const Duration(minutes: 15),
+  promptStore: InMemoryUpdatePromptStore(
+    snoozeDuration: const Duration(hours: 24),
+  ),
+  evaluate: () async {
+    final current = AppVersion.parse('1.2.0');
+    final response = await http.get(
+      Uri.parse(
+        'https://versiongate.example.com/update-check'
+        '?application_identifier=acme-app&version=$current',
+      ),
+    );
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    final latestRaw =
+        (body['latest_release'] as Map<String, dynamic>?)?['version']
+            as String?;
+    final latest =
+        latestRaw != null ? AppVersion.parse(latestRaw) : current;
+
+    final requirement = switch (body['action']) {
+      'required' => UpdateRequirement.required,
+      'optional' => UpdateRequirement.optional,
+      _ => UpdateRequirement.none,
+    };
+
+    return UpdateResult(
+      currentVersion: current,
+      latestVersion: latest,
+      requirement: requirement,
+      triggeringVersion:
+          requirement == UpdateRequirement.none ? null : latest,
+    );
+  },
+  onUpdate: (result) => launchStore(),
+  child: const HomePage(),
+)
+```
+
 See [`example/lib/main.dart`](example/lib/main.dart) for a complete runnable
 example.
 

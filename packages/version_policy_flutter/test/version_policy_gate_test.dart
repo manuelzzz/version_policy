@@ -1,6 +1,9 @@
 import 'dart:async';
 
-// Keep `package:flutter/material.dart` for compatibility across Flutter 3.47+.
+// Keep `package:flutter/cupertino.dart` and `package:flutter/material.dart`
+// for compatibility across Flutter 3.47+.
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -423,5 +426,33 @@ void main() {
       await tester.pumpAndSettle();
       expect(calls, 1);
     });
+
+    testWidgets(
+      'dialogStyle cupertino renders CupertinoAlertDialog with PopScope(canPop: false)',
+      (tester) async {
+        final requiredResult = UpdateResult(
+          currentVersion: AppVersion.parse('1.0.0'),
+          latestVersion: AppVersion.parse('1.2.0'),
+          requirement: UpdateRequirement.required,
+          triggeringVersion: AppVersion.parse('1.2.0'),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: VersionPolicyGate.result(
+              result: requiredResult,
+              dialogStyle: UpdateDialogStyle.cupertino,
+              onUpdate: (_) {},
+              child: const Text('Home'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CupertinoAlertDialog), findsOneWidget);
+        final popScope = tester.widget<PopScope>(find.byType(PopScope));
+        expect(popScope.canPop, isFalse);
+      },
+    );
   });
 }
