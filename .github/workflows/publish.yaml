@@ -29,5 +29,6 @@ jobs:
           pkg="${tag%-v*}"
           ver="${tag#*-}"
           gh release create "$tag" \
+            --repo "$GITHUB_REPOSITORY" \
             --title "$pkg $ver" \
             --generate-notes
