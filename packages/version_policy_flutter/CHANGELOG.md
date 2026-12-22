@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+- Added `UpdatePromptStore` interface and `InMemoryUpdatePromptStore` for
+  session or timed snooze/dismissal of optional update prompts (required
+  updates are never suppressed).
+- Added `recheckOnResume`, `minRecheckInterval`, and `promptStore` to
+  `VersionPolicyGate` to support silent re-evaluation on
+  `AppLifecycleState.resumed`.
+- Documented `SharedPreferences` persistence adapter and `package_info_plus`
+  version discovery in `README.md`.
+
 ## 0.1.0
 
 Initial release. Core Flutter presentation layer over
