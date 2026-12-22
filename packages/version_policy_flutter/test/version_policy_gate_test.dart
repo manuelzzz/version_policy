@@ -218,5 +218,210 @@ void main() {
       expect(find.text('Home'), findsOneWidget);
       expect(find.byType(AlertDialog), findsNothing);
     });
+
+    testWidgets(
+      'promptStore suppresses dismissed optional update and prompts for newer version',
+      (tester) async {
+        final store = InMemoryUpdatePromptStore();
+        final v11Result = UpdateResult(
+          currentVersion: AppVersion.parse('1.0.0'),
+          latestVersion: AppVersion.parse('1.1.0'),
+          requirement: UpdateRequirement.optional,
+          triggeringVersion: AppVersion.parse('1.1.0'),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: VersionPolicyGate.result(
+              result: v11Result,
+              promptStore: store,
+              onUpdate: (_) {},
+              child: const Text('Home'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Update available'), findsOneWidget);
+        await tester.tap(find.text('Later'));
+        await tester.pumpAndSettle();
+
+        expect(store.isSuppressed(AppVersion.parse('1.1.0')), isTrue);
+
+        // Mounting a new gate with the same store suppresses 1.1.0.
+        await tester.pumpWidget(
+          MaterialApp(
+            home: VersionPolicyGate.result(
+              key: const ValueKey('second-gate'),
+              result: v11Result,
+              promptStore: store,
+              onUpdate: (_) {},
+              child: const Text('Home'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+
+        // A newer optional release (1.2.0) is still shown.
+        final v12Result = UpdateResult(
+          currentVersion: AppVersion.parse('1.0.0'),
+          latestVersion: AppVersion.parse('1.2.0'),
+          requirement: UpdateRequirement.optional,
+          triggeringVersion: AppVersion.parse('1.2.0'),
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            home: VersionPolicyGate.result(
+              key: const ValueKey('third-gate'),
+              result: v12Result,
+              promptStore: store,
+              onUpdate: (_) {},
+              child: const Text('Home'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Update available'), findsOneWidget);
+      },
+    );
+
+    testWidgets('promptStore never suppresses required updates', (
+      tester,
+    ) async {
+      final store = InMemoryUpdatePromptStore()
+        ..recordDismissal(AppVersion.parse('1.2.0'));
+      final requiredResult = UpdateResult(
+        currentVersion: AppVersion.parse('1.0.0'),
+        latestVersion: AppVersion.parse('1.2.0'),
+        requirement: UpdateRequirement.required,
+        triggeringVersion: AppVersion.parse('1.2.0'),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: VersionPolicyGate.result(
+            result: requiredResult,
+            promptStore: store,
+            onUpdate: (_) {},
+            child: const Text('Home'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Update required'), findsOneWidget);
+    });
+
+    testWidgets('recheckOnResume re-evaluates on AppLifecycleState.resumed', (
+      tester,
+    ) async {
+      var calls = 0;
+      final noneResult = UpdateResult(
+        currentVersion: AppVersion.parse('1.0.0'),
+        latestVersion: AppVersion.parse('1.0.0'),
+        requirement: UpdateRequirement.none,
+        triggeringVersion: null,
+      );
+      final requiredResult = UpdateResult(
+        currentVersion: AppVersion.parse('1.0.0'),
+        latestVersion: AppVersion.parse('1.2.0'),
+        requirement: UpdateRequirement.required,
+        triggeringVersion: AppVersion.parse('1.2.0'),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: VersionPolicyGate(
+            recheckOnResume: true,
+            evaluate: () async {
+              calls++;
+              return calls == 1 ? noneResult : requiredResult;
+            },
+            onUpdate: (_) {},
+            child: const Text('Home'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(calls, 1);
+      expect(find.byType(AlertDialog), findsNothing);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(calls, 2);
+      expect(find.text('Update required'), findsOneWidget);
+
+      // Resuming again while dialog is already open does not re-evaluate.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(calls, 2);
+    });
+
+    testWidgets('recheckOnResume false does not re-evaluate on resume', (
+      tester,
+    ) async {
+      var calls = 0;
+      final noneResult = UpdateResult(
+        currentVersion: AppVersion.parse('1.0.0'),
+        latestVersion: AppVersion.parse('1.0.0'),
+        requirement: UpdateRequirement.none,
+        triggeringVersion: null,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: VersionPolicyGate(
+            evaluate: () async {
+              calls++;
+              return noneResult;
+            },
+            onUpdate: (_) {},
+            child: const Text('Home'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(calls, 1);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(calls, 1);
+    });
+
+    testWidgets('minRecheckInterval throttles rapid resume evaluations', (
+      tester,
+    ) async {
+      var calls = 0;
+      final noneResult = UpdateResult(
+        currentVersion: AppVersion.parse('1.0.0'),
+        latestVersion: AppVersion.parse('1.0.0'),
+        requirement: UpdateRequirement.none,
+        triggeringVersion: null,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: VersionPolicyGate(
+            recheckOnResume: true,
+            minRecheckInterval: const Duration(minutes: 10),
+            evaluate: () async {
+              calls++;
+              return noneResult;
+            },
+            onUpdate: (_) {},
+            child: const Text('Home'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(calls, 1);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(calls, 1);
+    });
   });
 }

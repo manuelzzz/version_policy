@@ -77,6 +77,64 @@ VersionPolicyGate.result(
 )
 ```
 
+### Re-checking on app resume & snoozing optional updates
+
+Set `recheckOnResume: true` to silently re-evaluate the policy when the app
+returns from the background (`AppLifecycleState.resumed`), optionally throttled
+by `minRecheckInterval`.
+
+Pass an `UpdatePromptStore` (such as `InMemoryUpdatePromptStore`) to avoid
+repeatedly showing dismissed optional updates for the same version. Required
+updates (`UpdateRequirement.required`) are never suppressed.
+
+```dart
+final promptStore = InMemoryUpdatePromptStore(
+  snoozeDuration: const Duration(hours: 24),
+);
+
+VersionPolicyGate(
+  evaluate: () async {
+    final info = await PackageInfo.fromPlatform();
+    final current = AppVersion.tryParse(info.version);
+    if (current == null) {
+      throw FormatException('Invalid app version: ${info.version}');
+    }
+    return engine.evaluate(currentVersion: current);
+  },
+  promptStore: promptStore,
+  recheckOnResume: true,
+  minRecheckInterval: const Duration(minutes: 15),
+  onUpdate: (result) => launchStore(),
+  child: const HomePage(),
+)
+```
+
+To persist snooze state across app restarts, implement `UpdatePromptStore`
+backed by `SharedPreferences` (or any key-value store):
+
+```dart
+class PrefsUpdatePromptStore implements UpdatePromptStore {
+  PrefsUpdatePromptStore(this.prefs, {this.snoozeDuration});
+
+  final SharedPreferences prefs;
+  final Duration? snoozeDuration;
+
+  @override
+  bool isSuppressed(AppVersion version) {
+    final millis = prefs.getInt('dismissed_$version');
+    if (millis == null) return false;
+    final snooze = snoozeDuration;
+    if (snooze == null) return true;
+    final dismissedAt = DateTime.fromMillisecondsSinceEpoch(millis);
+    return DateTime.now().difference(dismissedAt) < snooze;
+  }
+
+  @override
+  Future<void> recordDismissal(AppVersion version) =>
+      prefs.setInt('dismissed_$version', DateTime.now().millisecondsSinceEpoch);
+}
+```
+
 See [`example/lib/main.dart`](example/lib/main.dart) for a complete runnable
 example.
 
