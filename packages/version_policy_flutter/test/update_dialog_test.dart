@@ -1,4 +1,7 @@
-// Keep `package:flutter/material.dart` for compatibility across Flutter 3.47+.
+// Keep `package:flutter/cupertino.dart` and `package:flutter/material.dart`
+// for compatibility across Flutter 3.47+.
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -101,6 +104,99 @@ void main() {
       expect(find.text('Atualize para 1.1.0'), findsOneWidget);
       expect(find.text('Atualizar'), findsOneWidget);
       expect(find.text('Depois'), findsOneWidget);
+    });
+
+    testWidgets(
+      'adaptive style renders CupertinoAlertDialog on iOS and macOS',
+      (tester) async {
+        final result = UpdateResult(
+          currentVersion: AppVersion.parse('1.0.0'),
+          latestVersion: AppVersion.parse('1.2.0'),
+          requirement: UpdateRequirement.optional,
+          triggeringVersion: AppVersion.parse('1.2.0'),
+        );
+
+        for (final platform in [TargetPlatform.iOS, TargetPlatform.macOS]) {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: ThemeData(platform: platform),
+              home: Scaffold(
+                body: UpdateDialog(result: result, onUpdate: () {}),
+              ),
+            ),
+          );
+
+          expect(find.byType(CupertinoAlertDialog), findsOneWidget);
+          expect(find.byType(CupertinoDialogAction), findsNWidgets(2));
+          expect(find.byType(AlertDialog), findsNothing);
+        }
+      },
+    );
+
+    testWidgets('adaptive style renders Material AlertDialog on Android', (
+      tester,
+    ) async {
+      final result = UpdateResult(
+        currentVersion: AppVersion.parse('1.0.0'),
+        latestVersion: AppVersion.parse('1.2.0'),
+        requirement: UpdateRequirement.optional,
+        triggeringVersion: AppVersion.parse('1.2.0'),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.android),
+          home: Scaffold(
+            body: UpdateDialog(result: result, onUpdate: () {}),
+          ),
+        ),
+      );
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(CupertinoAlertDialog), findsNothing);
+    });
+
+    testWidgets('explicit cupertino and material styles override platform', (
+      tester,
+    ) async {
+      final result = UpdateResult(
+        currentVersion: AppVersion.parse('1.0.0'),
+        latestVersion: AppVersion.parse('1.2.0'),
+        requirement: UpdateRequirement.required,
+        triggeringVersion: AppVersion.parse('1.2.0'),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.android),
+          home: Scaffold(
+            body: UpdateDialog(
+              result: result,
+              style: UpdateDialogStyle.cupertino,
+              onUpdate: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(CupertinoAlertDialog), findsOneWidget);
+      expect(find.byType(CupertinoDialogAction), findsOneWidget);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.iOS),
+          home: Scaffold(
+            body: UpdateDialog(
+              result: result,
+              style: UpdateDialogStyle.material,
+              onUpdate: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(CupertinoAlertDialog), findsNothing);
     });
   });
 }

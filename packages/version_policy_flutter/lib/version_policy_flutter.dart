@@ -3,7 +3,7 @@
 /// `l10n`-friendly copy configuration.
 library;
 
-export 'src/update_dialog.dart' show UpdateDialog;
+export 'src/update_dialog.dart' show UpdateDialog, UpdateDialogStyle;
 export 'src/update_prompt_store.dart'
     show InMemoryUpdatePromptStore, UpdatePromptStore;
 export 'src/version_policy_gate.dart'
