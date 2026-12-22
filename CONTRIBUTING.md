@@ -61,7 +61,7 @@ This repository follows [Conventional Commits](https://www.conventionalcommits.o
 
 ## Release checklist
 
-1. Update `version` in `packages/<package_name>/pubspec.yaml` and add the corresponding section in `packages/<package_name>/CHANGELOG.md`.
-2. Run `dart format --output=none --set-exit-if-changed .`, `dart analyze --fatal-infos`, `dart test`, and `dart doc` inside `packages/<package_name>`.
-3. Run `dart pub publish --dry-run` inside `packages/<package_name>` on a clean git working tree and verify **0 warnings**.
-4. Publish (`dart pub publish`), tag the release with a package-prefixed tag (`git tag <package_name>-vX.Y.Z && git push origin <package_name>-vX.Y.Z`, e.g. `version_policy-v0.1.1`), and create the GitHub Release.
+1. Update `version` in `packages/<package_name>/pubspec.yaml` and add the corresponding section in `packages/<package_name>/CHANGELOG.md`, then merge the PR into `main`.
+2. Run `dart format --output=none --set-exit-if-changed .`, `dart analyze --fatal-infos` (or `flutter analyze --fatal-infos`), `dart test` (or `flutter test`), and `dart doc` inside `packages/<package_name>`.
+3. Run `dart pub publish --dry-run` (or `flutter pub publish --dry-run`) inside `packages/<package_name>` on a clean git working tree and verify **0 warnings**.
+4. Tag the release on `main` with a package-prefixed tag and push it (`git tag <package_name>-vX.Y.Z && git push origin <package_name>-vX.Y.Z`, e.g. `version_policy-v0.1.1` or `version_policy_flutter-v0.1.0`). Pushing the tag automatically triggers [`.github/workflows/publish.yaml`](.github/workflows/publish.yaml) to publish via pub.dev OIDC and create the GitHub Release.

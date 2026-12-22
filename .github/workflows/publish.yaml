@@ -1,0 +1,84 @@
+name: Publish
+
+on:
+  push:
+    tags:
+      - 'version_policy-v*'
+      - 'version_policy_flutter-v*'
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  publish_version_policy:
+    if: startsWith(github.ref, 'refs/tags/version_policy-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install workspace dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Analyze version_policy
+        working-directory: packages/version_policy
+        run: dart analyze --fatal-infos
+
+      - name: Test version_policy
+        working-directory: packages/version_policy
+        run: dart test
+
+      - name: Publish version_policy to pub.dev
+        working-directory: packages/version_policy
+        run: dart pub publish --force
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "version_policy ${GITHUB_REF_NAME#version_policy-}" \
+            --generate-notes
+
+  publish_version_policy_flutter:
+    if: startsWith(github.ref, 'refs/tags/version_policy_flutter-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install workspace dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Analyze version_policy_flutter
+        working-directory: packages/version_policy_flutter
+        run: flutter analyze --fatal-infos
+
+      - name: Test version_policy_flutter
+        working-directory: packages/version_policy_flutter
+        run: flutter test
+
+      - name: Publish version_policy_flutter to pub.dev
+        working-directory: packages/version_policy_flutter
+        run: flutter pub publish --force
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "version_policy_flutter ${GITHUB_REF_NAME#version_policy_flutter-}" \
+            --generate-notes
