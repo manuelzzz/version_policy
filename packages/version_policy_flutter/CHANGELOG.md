@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- Added `UpdateDialogStyle` (`adaptive`, `material`, `cupertino`) to
+  `UpdateDialog` and `VersionPolicyGate` (`dialogStyle`, defaulting to
+  `UpdateDialogStyle.adaptive` to render `CupertinoAlertDialog` on
+  iOS/macOS and Material `AlertDialog` elsewhere).
+- Documented adaptive dialogs and server-side `VersionGate`
+  (`GET /update-check`) integration in `README.md`.
+
 ## 0.2.0
 
 - Added `UpdatePromptStore` interface and `InMemoryUpdatePromptStore` for
