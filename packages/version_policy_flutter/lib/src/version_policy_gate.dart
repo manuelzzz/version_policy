@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:version_policy/version_policy.dart';
 
 import 'update_dialog.dart';
+import 'update_prompt_store.dart';
 import 'version_policy_strings.dart';
 
 /// Asynchronously evaluates the current application's update requirement.
@@ -43,6 +44,11 @@ class VersionPolicyGate extends StatefulWidget {
   ///
   /// If [evaluate] throws, [onError] is invoked (if provided) and [child] is
   /// rendered without blocking the user (fail-open).
+  ///
+  /// Set [recheckOnResume] to `true` to re-run [evaluate] when the app returns
+  /// to the foreground (`AppLifecycleState.resumed`), optionally throttled by
+  /// [minRecheckInterval]. Provide [promptStore] to suppress repeated optional
+  /// update prompts after dismissal.
   const VersionPolicyGate({
     super.key,
     required UpdateEvaluator this.evaluate,
@@ -53,6 +59,9 @@ class VersionPolicyGate extends StatefulWidget {
     this.strings = const VersionPolicyStrings(),
     this.loadingBuilder,
     this.onError,
+    this.promptStore,
+    this.recheckOnResume = false,
+    this.minRecheckInterval,
   }) : result = null;
 
   /// Creates a [VersionPolicyGate] from a pre-computed [result].
@@ -64,9 +73,12 @@ class VersionPolicyGate extends StatefulWidget {
     this.optionalBuilder,
     this.requiredBuilder,
     this.strings = const VersionPolicyStrings(),
+    this.promptStore,
   }) : evaluate = null,
        loadingBuilder = null,
-       onError = null;
+       onError = null,
+       recheckOnResume = false,
+       minRecheckInterval = null;
 
   /// Asynchronous callback invoked on mount to evaluate the update policy.
   final UpdateEvaluator? evaluate;
@@ -98,74 +110,170 @@ class VersionPolicyGate extends StatefulWidget {
   final WidgetBuilder? loadingBuilder;
 
   /// Optional error callback invoked when an asynchronous [UpdateEvaluator]
-  /// throws.
+  /// or [UpdatePromptStore] throws.
   final VersionPolicyErrorCallback? onError;
+
+  /// Optional store used to persist dismissal / snooze state for
+  /// [UpdateRequirement.optional] updates.
+  ///
+  /// Never suppresses [UpdateRequirement.required] updates.
+  final UpdatePromptStore? promptStore;
+
+  /// Whether to re-run [evaluate] when the app returns to
+  /// [AppLifecycleState.resumed].
+  ///
+  /// Defaults to `false`. Ignored by [VersionPolicyGate.result].
+  final bool recheckOnResume;
+
+  /// Minimum time between consecutive evaluations triggered by
+  /// [recheckOnResume].
+  final Duration? minRecheckInterval;
 
   @override
   State<VersionPolicyGate> createState() => _VersionPolicyGateState();
 }
 
-class _VersionPolicyGateState extends State<VersionPolicyGate> {
+class _VersionPolicyGateState extends State<VersionPolicyGate>
+    with WidgetsBindingObserver {
   bool _isLoading = false;
+  bool _isEvaluating = false;
+  bool _isDialogOpen = false;
+  bool _observingLifecycle = false;
+  DateTime? _lastEvaluationTime;
   UpdateResult? _lastPresentedResult;
 
   @override
   void initState() {
     super.initState();
+    _syncLifecycleObserver();
     final initialResult = widget.result;
     if (initialResult != null) {
       _schedulePresentation(initialResult);
     } else if (widget.evaluate != null) {
       _isLoading = true;
-      unawaited(_runEvaluation(widget.evaluate!));
+      unawaited(_runEvaluation(widget.evaluate!, isInitial: true));
     }
   }
 
   @override
   void didUpdateWidget(covariant VersionPolicyGate oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _syncLifecycleObserver();
     final nextResult = widget.result;
     if (nextResult != null && nextResult != oldWidget.result) {
       _schedulePresentation(nextResult);
     }
   }
 
-  Future<void> _runEvaluation(UpdateEvaluator evaluate) async {
+  @override
+  void dispose() {
+    if (_observingLifecycle) {
+      WidgetsBinding.instance.removeObserver(this);
+      _observingLifecycle = false;
+    }
+    super.dispose();
+  }
+
+  void _syncLifecycleObserver() {
+    final shouldObserve = widget.recheckOnResume && widget.evaluate != null;
+    if (shouldObserve && !_observingLifecycle) {
+      WidgetsBinding.instance.addObserver(this);
+      _observingLifecycle = true;
+    } else if (!shouldObserve && _observingLifecycle) {
+      WidgetsBinding.instance.removeObserver(this);
+      _observingLifecycle = false;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed ||
+        !widget.recheckOnResume ||
+        widget.evaluate == null ||
+        _isEvaluating ||
+        _isDialogOpen) {
+      return;
+    }
+
+    final minInterval = widget.minRecheckInterval;
+    final lastEval = _lastEvaluationTime;
+    if (minInterval != null &&
+        lastEval != null &&
+        DateTime.now().difference(lastEval) < minInterval) {
+      return;
+    }
+
+    unawaited(_runEvaluation(widget.evaluate!, isInitial: false));
+  }
+
+  Future<void> _runEvaluation(
+    UpdateEvaluator evaluate, {
+    required bool isInitial,
+  }) async {
+    _isEvaluating = true;
+    _lastEvaluationTime = DateTime.now();
     try {
       final result = await evaluate();
       if (!mounted) {
         return;
       }
-      setState(() => _isLoading = false);
-      _schedulePresentation(result);
+      if (isInitial) {
+        setState(() => _isLoading = false);
+      }
+      _schedulePresentation(result, allowRepeat: !isInitial);
     } catch (error, stackTrace) {
       if (!mounted) {
         return;
       }
-      setState(() => _isLoading = false);
+      if (isInitial) {
+        setState(() => _isLoading = false);
+      }
       widget.onError?.call(error, stackTrace);
+    } finally {
+      _isEvaluating = false;
     }
   }
 
-  void _schedulePresentation(UpdateResult result) {
+  void _schedulePresentation(UpdateResult result, {bool allowRepeat = false}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
         return;
       }
-      _presentIfNeeded(result);
+      unawaited(_presentIfNeeded(result, allowRepeat: allowRepeat));
     });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  void _presentIfNeeded(UpdateResult result) {
-    if (result.requirement == UpdateRequirement.none ||
-        _lastPresentedResult == result) {
+  Future<void> _presentIfNeeded(
+    UpdateResult result, {
+    bool allowRepeat = false,
+  }) async {
+    if (result.requirement == UpdateRequirement.none || _isDialogOpen) {
       return;
     }
-    _lastPresentedResult = result;
+    if (!allowRepeat && _lastPresentedResult == result) {
+      return;
+    }
 
     final isRequired = result.requirement == UpdateRequirement.required;
-    unawaited(
-      showDialog<void>(
+    final store = widget.promptStore;
+    if (!isRequired && store != null) {
+      var suppressed = false;
+      try {
+        suppressed = await store.isSuppressed(result.latestVersion);
+      } catch (error, stackTrace) {
+        widget.onError?.call(error, stackTrace);
+      }
+      if (!mounted || suppressed || _isDialogOpen) {
+        return;
+      }
+    }
+
+    _lastPresentedResult = result;
+    _isDialogOpen = true;
+
+    try {
+      await showDialog<void>(
         context: context,
         barrierDismissible: !isRequired,
         builder: (dialogContext) {
@@ -193,8 +301,18 @@ class _VersionPolicyGateState extends State<VersionPolicyGate> {
 
           return PopScope(canPop: !isRequired, child: dialogContent);
         },
-      ),
-    );
+      );
+    } finally {
+      _isDialogOpen = false;
+    }
+
+    if (!isRequired && store != null) {
+      try {
+        await store.recordDismissal(result.latestVersion);
+      } catch (error, stackTrace) {
+        widget.onError?.call(error, stackTrace);
+      }
+    }
   }
 
   @override
